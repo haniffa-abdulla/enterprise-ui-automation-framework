@@ -1,0 +1,41 @@
+# Maven
+target/
+pom.xml.tag
+pom.xml.releaseBackup
+pom.xml.versionsBackup
+pom.xml.next
+release.properties
+dependency-reduced-pom.xml
+
+# Test & Report Outputs
+test-output/
+reports/
+screenshots/
+logs/
+*.log
+
+# Local Environment & Secrets Overrides
+.env
+*.local.properties
+
+# Eclipse / STS
+.classpath
+.project
+.settings/
+.metadata/
+bin/
+
+# IntelliJ IDEA
+.idea/
+*.iml
+*.ipr
+*.iws
+out/
+
+# VS Code / Cursor
+.vscode/
+
+# OS Artifacts
+.DS_Store
+Thumbs.db
+desktop.ini

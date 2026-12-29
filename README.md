@@ -1,0 +1,265 @@
+# Enterprise UI Automation Framework
+
+A modular, reusable Java 17, Selenium WebDriver 4, and Cucumber 7 BDD UI automation framework designed for scalable, application-independent enterprise test automation.
+
+The framework cleanly separates **generic core infrastructure** (`com.automation.core.*`) from **application-specific modules** (`com.automation.apps.<app>.*`), using **OrangeHRM Demo** (`https://opensource-demo.orangehrmlive.com`) as its initial reference application.
+
+---
+
+## Architecture & Directory Structure
+
+```text
+.
+├── pom.xml                                  # Maven build, Surefire (unit) & Failsafe (BDD) plugins
+├── docker-compose.yaml                      # Local Selenium Grid 4 Hub + Chrome/Edge nodes
+├── .gitignore                               # Build, report, log, and local secret-override ignores
+└── src/
+    ├── main/
+    │   ├── java/com/automation/
+    │   │   ├── core/                        # Application-independent reusable core framework
+    │   │   │   ├── base/                    # BasePage
+    │   │   │   ├── config/                  # ConfigManager (precedence: -D > ENV > env.props > default)
+    │   │   │   ├── context/                 # Scenario-scoped TestContext (PicoContainer DI)
+    │   │   │   ├── driver/                  # ThreadLocal DriverFactory & BrowserManager
+    │   │   │   ├── reporting/               # ExtentReportManager
+    │   │   │   └── utils/                   # WaitUtils, ElementUtils, ScreenshotUtils, ExcelUtils, DataGeneratorUtils
+    │   │   └── apps/orangehrm/              # Reference target application (isolated from core)
+    │   │       ├── config/                  # OrangeHrmConfig
+    │   │       └── pages/                   # Login, Dashboard, SideMenu, PIM, Admin, Leave, Recruitment Page Objects
+    │   └── resources/
+    │       └── logback.xml                  # Structured console + rolling file logging
+    └── test/
+        ├── java/com/automation/
+        │   ├── core/                        # Unit tests for core utilities & config
+        │   ├── apps/orangehrm/config/       # Unit tests for OrangeHRM config resolution
+        │   ├── hooks/                       # Generic CoreHooks (browser lifecycle & failure screenshots)
+        │   ├── runners/                     # JUnit 4 Cucumber TestRunner
+        │   └── stepdefinitions/
+        │       ├── framework/               # Application-independent smoke verification steps
+        │       └── orangehrm/               # Login, Dashboard, PIM, Admin, Leave, Recruitment steps
+        └── resources/
+            ├── config/
+            │   ├── config.properties        # Default browser, timeout, Grid, and reporting config
+            │   └── environments/            # Environment-specific properties (credentials intentionally blank)
+            ├── features/
+            │   ├── framework/               # Generic framework smoke feature
+            │   └── orangehrm/               # OrangeHRM BDD feature files
+            ├── cucumber.properties          # Cucumber runtime properties
+            ├── extent.properties            # ExtentReports Spark configuration
+            ├── spark-config.xml             # Extent Spark visual theme configuration
+            └── testdata/                    # Optional external Excel/data files
+```
+
+---
+
+## Technology Stack
+
+| Component | Technology / Version |
+| :--- | :--- |
+| Language | Java 17 (`maven-compiler-plugin` `<release>17</release>`) |
+| Build Tool | Apache Maven 3.9+ |
+| UI Automation | Selenium WebDriver `4.21.0` + WebDriverManager `5.8.0` |
+| BDD & DI | Cucumber `7.15.0` (`cucumber-java`, `cucumber-junit`, `cucumber-picocontainer`) |
+| Test Execution | JUnit `4.13.2` + Maven Surefire `3.2.5` (unit) + Maven Failsafe `3.2.5` (BDD) |
+| Reporting | Cucumber HTML/JSON/JUnit XML + Masterthought `5.7.0` + ExtentReports Spark `1.14.0` |
+| Logging | SLF4J `2.0.12` + Logback `1.5.6` |
+| Test Data | `DataGeneratorUtils` + optional Apache POI `5.2.3` (`ExcelUtils`) |
+
+---
+
+## Prerequisites & Setup
+
+1. **Java 17** (JDK 17 LTS recommended; compiled with `<release>17</release>`, also compatible with JDK 21 LTS)
+2. **Apache Maven 3.8+** (`mvn -version`)
+3. **Browser**: Google Chrome, Microsoft Edge, or Mozilla Firefox (or Docker for Selenium Grid execution)
+
+Configure `JAVA_HOME` to point to your JDK 17 installation and verify your toolchain:
+
+```bash
+# Linux / macOS
+export JAVA_HOME=/path/to/jdk-17
+export PATH="$JAVA_HOME/bin:$PATH"
+
+# Windows PowerShell
+$env:JAVA_HOME = "C:\Program Files\Java\jdk-17"
+$env:Path = "$env:JAVA_HOME\bin;$env:Path"
+
+java -version
+mvn -version
+```
+
+---
+
+## Configuration & Externalized Credentials
+
+`ConfigManager` resolves configuration using strict precedence (highest to lowest):
+
+1. JVM system properties (`-Dkey=value`)
+2. OS environment variables (`APP_USERNAME`, `APP_PASSWORD`, `BROWSER`, `HEADLESS`, `EXECUTION_MODE`, `GRID_URL`, `ENV`)
+3. Environment properties file (`src/test/resources/config/environments/<env>.properties`)
+4. Default properties file (`src/test/resources/config/config.properties`)
+
+### Supplying Application Credentials Securely
+
+Committed environment files (`orangehrm-demo.properties`) intentionally leave credential fields blank. Always supply credentials externally at runtime—**never commit credentials to Git or feature files**.
+
+**Option 1 — JVM System Properties (CLI):**
+
+```bash
+mvn verify -Dcucumber.filter.tags="@orangehrm" \
+  -Dapp.username="<username>" \
+  -Dapp.password="<password>"
+```
+
+*(In PowerShell, wrap dotted `-D` flags in double quotes: `"-Dcucumber.filter.tags=@orangehrm"`.)*
+
+**Option 2 — Environment Variables (recommended for CI/CD):**
+
+```bash
+export APP_USERNAME="<username>"
+export APP_PASSWORD="<password>"
+mvn verify -Dcucumber.filter.tags="@orangehrm"
+```
+
+---
+
+## Browser, Headless & Selenium Grid Execution
+
+### Local Browser Selection
+
+Supported browsers: `chrome` (default), `edge`, `firefox`.
+
+```bash
+mvn verify -Dcucumber.filter.tags="@smoke" -Dbrowser=chrome
+mvn verify -Dcucumber.filter.tags="@smoke" -Dbrowser=edge
+mvn verify -Dcucumber.filter.tags="@smoke" -Dbrowser=firefox
+```
+
+### Headless Execution
+
+```bash
+mvn verify -Dcucumber.filter.tags="@orangehrm" -Dbrowser=chrome -Dheadless=true
+```
+
+### Selenium Grid Execution (Docker)
+
+1. Start the local Selenium Grid 4 hub and browser nodes:
+
+```bash
+docker compose up -d
+```
+
+2. Run tests targeting the Grid hub (`http://localhost:4444/wd/hub` by default):
+
+```bash
+mvn verify -Dcucumber.filter.tags="@smoke" \
+  -Dexecution.mode=grid \
+  -Dgrid.url=http://localhost:4444/wd/hub \
+  -Dbrowser=chrome \
+  -Dheadless=true
+```
+
+3. Stop the Grid when finished:
+
+```bash
+docker compose down
+```
+
+---
+
+## Maven Commands & Cucumber Tag Filtering
+
+Surefire (`mvn test`) runs fast unit tests (`**/*Test.java`), while Failsafe (`mvn verify`) runs unit tests followed by the Cucumber BDD `TestRunner` and generates all reports (including Masterthought even when scenarios fail).
+
+| Command | Description |
+| :--- | :--- |
+| `mvn clean test` | Compile and run all JUnit unit tests (no browser launched) |
+| `mvn verify -Dcucumber.filter.tags="@framework"` | Run generic framework lifecycle smoke test |
+| `mvn verify -Dcucumber.filter.tags="@smoke"` | Run smoke scenarios across all modules |
+| `mvn verify -Dcucumber.filter.tags="@login"` | Run OrangeHRM Login scenarios |
+| `mvn verify -Dcucumber.filter.tags="@dashboard"` | Run OrangeHRM Dashboard scenarios |
+| `mvn verify -Dcucumber.filter.tags="@pim"` | Run OrangeHRM PIM Employee Management scenarios |
+| `mvn verify -Dcucumber.filter.tags="@admin"` | Run OrangeHRM Admin System User Management scenarios |
+| `mvn verify -Dcucumber.filter.tags="@leave"` | Run OrangeHRM Leave List & Details scenarios |
+| `mvn verify -Dcucumber.filter.tags="@recruitment"` | Run OrangeHRM Recruitment Candidate scenarios |
+| `mvn verify -Dcucumber.filter.tags="@orangehrm"` | Run all OrangeHRM application scenarios |
+| `mvn verify -Dcucumber.filter.tags="@framework or @orangehrm"` | Run complete end-to-end regression suite |
+| `mvn verify -Dcucumber.filter.tags="@smoke"` | Recommended deterministic PR smoke gate (excludes volatile `@demo-data-dependent` scenarios) |
+| `mvn verify -Dcucumber.filter.tags="@orangehrm and not @demo-data-dependent"` | Full deterministic OrangeHRM regression excluding shared-demo data-dependent Leave scenarios |
+
+---
+
+## Test Data Strategy & Optional Excel Utilities
+
+- **Synthetic Data Generation**: Use `DataGeneratorUtils` (`uniqueId`, `uniqueUsername`, `uniqueEmployeeId`, `uniqueEmail`) to create collision-resistant, clearly identifiable test records (`AutoFirst*`, `qaadmin_*`, `QACand*`, `@example.com`) without real personal information.
+- **Scenario-Scoped Sharing**: Share generated identifiers between steps exclusively via PicoContainer-injected `TestContext` (zero static mutable state).
+- **Read-Only Discovery**: For shared-demo read-only modules (such as Leave List), records are discovered dynamically rather than assuming hardcoded IDs or names; existing demo records are never modified, approved, rejected, or deleted.
+- **Safe Cleanup**: Admin users (`qaadmin_*`), Recruitment candidates (`QACand*`), and PIM synthetic employees (`AutoFirst*`) are cleaned up with strict safety prefix guards via explicit steps and the application-specific `OrangeHrmCleanupHooks` (`@After(value = "@orangehrm", order = 10)`), ensuring orphaned records are removed even after mid-scenario failures without modifying `CoreHooks`.
+
+### Practical Example: Using `ExcelUtils` for Data-Driven Applications
+
+`ExcelUtils` (`com.automation.core.utils.ExcelUtils`) is a stateless, thread-safe Apache POI utility supporting `.xlsx` and `.xls` workbooks, formula evaluation, blank-row skipping, and header-based column lookup. Excel is optional—use it only for workflows that genuinely benefit from spreadsheet-driven test data:
+
+```java
+import com.automation.core.utils.ExcelUtils;
+import java.util.List;
+import java.util.Map;
+
+// Place workbooks under src/test/resources/testdata/
+String workbookPath = "src/test/resources/testdata/orders.xlsx";
+
+// 1. Read all non-empty data rows as List<Map<Header, Value>>
+List<Map<String, String>> rows = ExcelUtils.getSheetDataAsMapList(workbookPath, "Orders");
+for (Map<String, String> row : rows) {
+    String customer = row.get("CustomerName");
+    String total = row.get("CalculatedTotal"); // Excel formulas are evaluated automatically
+}
+
+// 2. Or read a single cell by row index and case-insensitive column header
+String status = ExcelUtils.getCellDataByColumnName(workbookPath, "Orders", 1, "Status");
+```
+
+---
+
+## Reports, Screenshots & Logs
+
+All generated artifacts are written under `target/` (excluded from Git via `.gitignore`):
+
+| Artifact | Location |
+| :--- | :--- |
+| Cucumber Built-in HTML | `target/cucumber-reports/cucumber.html` |
+| Cucumber JSON | `target/cucumber-reports/Cucumber.json` |
+| Cucumber JUnit XML | `target/cucumber-reports/cucumber.xml` |
+| Masterthought HTML Report | `target/cucumber-reports/masterthought/cucumber-html-reports/overview-features.html` |
+| ExtentReports Spark HTML | `target/extent-reports/ExtentSparkReport.html` |
+| Failure Screenshots (PNG) | `target/screenshots/` (also embedded in Cucumber & Extent reports) |
+| Execution Logs | `target/logs/automation.log` |
+
+---
+
+## Extending the Framework for a New Application
+
+Follow these conventions to onboard a new application without modifying `com.automation.core.*`:
+
+1. **Add Environment Configuration**: Create `src/test/resources/config/environments/<newapp>-qa.properties` with `app.base.url` and blank credential placeholders (`app.username=`, `app.password=`).
+2. **Create Application Config Helper**: Add `src/main/java/com/automation/apps/<newapp>/config/<NewApp>Config.java` delegating to `ConfigManager`.
+3. **Create Page Objects**: Place under `src/main/java/com/automation/apps/<newapp>/pages/`.
+   - Extend `BasePage`.
+   - Use `elementUtils` and `waitUtils` (no `Thread.sleep`).
+   - Keep locators `private static final`; prefer stable CSS/accessible selectors.
+   - Keep Page Objects free of Cucumber imports, JUnit assertions, and direct `WebDriver` creation.
+4. **Create Step Definitions**: Place under `src/test/java/com/automation/stepdefinitions/<newapp>/`.
+   - Inject `TestContext` via constructor (PicoContainer).
+   - Keep all assertions in step definitions.
+   - Retrieve the active browser via `DriverFactory.getDriver()` managed by `CoreHooks`.
+5. **Create Feature Files**: Place under `src/test/resources/features/<newapp>/` with clear tags (`@<newapp>`, `@<module>`, `@smoke`, `@regression`).
+6. **Execute**: Run `mvn verify -Denv=<newapp>-qa -Dcucumber.filter.tags="@<newapp>"`.
+
+---
+
+## Security Practices
+
+- **No Hardcoded Secrets**: Never store passwords, API keys, tokens, or connection strings in source code, feature files, or committed `.properties` files.
+- **No Password Logging**: Never log password fields or secret environment variables; keep `automation.log` free of sensitive values.
+- **Synthetic Test Identities**: Use RFC 2606 domains (`example.com`) and synthetic identifiers for test data.
+- **Local Overrides Ignored**: `.gitignore` excludes `.env`, `*.local.properties`, `target/`, `screenshots/`, and `*.log`.

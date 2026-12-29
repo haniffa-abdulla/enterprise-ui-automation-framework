@@ -1,0 +1,21 @@
+# =============================================================================
+# Example OrangeHRM Demo Environment Configuration (Safe Template)
+# =============================================================================
+# Copy or override these values externally. NEVER commit real credentials.
+#
+# Option 1 - Maven CLI system properties:
+#   mvn verify -Dcucumber.filter.tags="@orangehrm" -Dapp.username=<demo_user> -Dapp.password=<demo_pass>
+#
+# Option 2 - OS environment variables:
+#   APP_USERNAME=<demo_user>
+#   APP_PASSWORD=<demo_pass>
+#
+# Note: The public OrangeHRM Demo site displays its current public demo
+# credentials directly on https://opensource-demo.orangehrmlive.com.
+# Do not assume public demo credentials or uptime remain constant indefinitely.
+# =============================================================================
+
+app.name=OrangeHRM Demo
+app.base.url=https://opensource-demo.orangehrmlive.com
+app.username=YOUR_EXTERNAL_USERNAME
+app.password=YOUR_EXTERNAL_PASSWORD

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<extentreports>
+    <configuration>
+        <theme>standard</theme>
+        <encoding>UTF-8</encoding>
+        <protocol>https</protocol>
+        <documentTitle>Enterprise UI Automation Report</documentTitle>
+        <reportName>UI Automation Test Execution Report</reportName>
+        <offlineMode>false</offlineMode>
+        <timelineEnabled>true</timelineEnabled>
+        <js></js>
+        <css></css>
+    </configuration>
+</extentreports>
