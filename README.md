@@ -184,8 +184,10 @@ Surefire (`mvn test`) runs fast unit tests (`**/*Test.java`), while Failsafe (`m
 | `mvn verify -Dcucumber.filter.tags="@recruitment"` | Run OrangeHRM Recruitment Candidate scenarios |
 | `mvn verify -Dcucumber.filter.tags="@orangehrm"` | Run all OrangeHRM application scenarios |
 | `mvn verify -Dcucumber.filter.tags="@framework or @orangehrm"` | Run complete end-to-end regression suite |
-| `mvn verify -Dcucumber.filter.tags="@smoke"` | Recommended deterministic PR smoke gate (excludes volatile `@demo-data-dependent` scenarios) |
-| `mvn verify -Dcucumber.filter.tags="@orangehrm and not @demo-data-dependent"` | Full deterministic OrangeHRM regression excluding shared-demo data-dependent Leave scenarios |
+| `mvn verify -Dcucumber.filter.tags="@smoke"` | Recommended PR smoke check: validates key flows and excludes `@demo-data-dependent` scenarios, but still depends on the shared demo site |
+| `mvn verify -Dcucumber.filter.tags="@orangehrm and not @demo-data-dependent"` | OrangeHRM regression excluding Leave scenarios that need existing demo records |
+
+> **Shared demo environment:** OrangeHRM scenarios run against a public site. Results can be affected by site availability, response times, shared test data, and other users, so a failure does not always indicate a framework defect.
 
 ---
 
@@ -194,7 +196,7 @@ Surefire (`mvn test`) runs fast unit tests (`**/*Test.java`), while Failsafe (`m
 - **Synthetic Data Generation**: Use `DataGeneratorUtils` (`uniqueId`, `uniqueUsername`, `uniqueEmployeeId`, `uniqueEmail`) to create collision-resistant, clearly identifiable test records (`AutoFirst*`, `qaadmin_*`, `QACand*`, `@example.com`) without real personal information.
 - **Scenario-Scoped Sharing**: Share generated identifiers between steps exclusively via PicoContainer-injected `TestContext` (zero static mutable state).
 - **Read-Only Discovery**: For shared-demo read-only modules (such as Leave List), records are discovered dynamically rather than assuming hardcoded IDs or names; existing demo records are never modified, approved, rejected, or deleted.
-- **Safe Cleanup**: Admin users (`qaadmin_*`), Recruitment candidates (`QACand*`), and PIM synthetic employees (`AutoFirst*`) are cleaned up with strict safety prefix guards via explicit steps and the application-specific `OrangeHrmCleanupHooks` (`@After(value = "@orangehrm", order = 10)`), ensuring orphaned records are removed even after mid-scenario failures without modifying `CoreHooks`.
+- **Best-Effort Cleanup**: Explicit steps and the application-specific `OrangeHrmCleanupHooks` (`@After(value = "@orangehrm", order = 10)`) attempt to remove the Admin users (`qaadmin_*`), Recruitment candidates (`QACand*`), and PIM employees (`AutoFirst*`) created during execution, including after most mid-scenario failures. Prefix guards protect existing demo records. Success depends on the application's response and the shared environment, so some test records may remain; the hook logs each outcome without failing the scenario.
 
 ### Practical Example: Using `ExcelUtils` for Data-Driven Applications
 

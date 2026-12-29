@@ -50,7 +50,8 @@ public class OrangeHrmRecruitmentPage extends BasePage {
     private static final By DELETE_ROW_BUTTON = By.cssSelector("button i.bi-trash");
     private static final By CONFIRM_DELETE_BUTTON = By.cssSelector(".orangehrm-modal-footer button.oxd-button--label-danger");
     private static final By RECORDS_FOUND_HEADER = By.cssSelector(".orangehrm-paper-container span.oxd-text");
-    private static final By SUCCESS_TOAST = By.cssSelector(".oxd-toast--success");
+    private static final By DELETE_SUCCESS_TOAST = By.xpath(
+            "//div[contains(@class,'oxd-toast--success')][contains(.,'Successfully Deleted')]");
     private static final By LOADING_SPINNER = By.cssSelector(".oxd-loading-spinner");
     private static final By FORM_LOADER = By.cssSelector(".oxd-form-loader");
 
@@ -357,6 +358,8 @@ public class OrangeHrmRecruitmentPage extends BasePage {
     /**
      * Deletes a test-created candidate matching {@code expectedCandidateName}.
      * Enforces a safety prefix check so pre-existing demo candidates are never deleted.
+     *
+     * @return {@code true} only if the deletion confirmation message was observed
      */
     public boolean deleteTestCandidateByName(String expectedCandidateName) {
         if (expectedCandidateName == null || !expectedCandidateName.startsWith("QACand")) {
@@ -377,9 +380,12 @@ public class OrangeHrmRecruitmentPage extends BasePage {
                             logger.info("Deleting test-created candidate: {}", expectedCandidateName);
                             elementUtils.click(deleteButtons.get(0));
                             elementUtils.click(CONFIRM_DELETE_BUTTON);
-                            elementUtils.isDisplayed(SUCCESS_TOAST, Duration.ofSeconds(10));
+                            boolean confirmed = elementUtils.isDisplayed(DELETE_SUCCESS_TOAST, Duration.ofSeconds(10));
+                            if (!confirmed) {
+                                logger.warn("No deletion confirmation observed for candidate: {}", expectedCandidateName);
+                            }
                             waitForRecruitmentReady();
-                            return true;
+                            return confirmed;
                         }
                     }
                 }
