@@ -1,5 +1,7 @@
 # Enterprise UI Automation Framework
 
+[![UI Automation CI](https://github.com/haniffa-abdulla/enterprise-ui-automation-framework/actions/workflows/ui-automation-ci.yml/badge.svg?branch=sanitized-main)](https://github.com/haniffa-abdulla/enterprise-ui-automation-framework/actions/workflows/ui-automation-ci.yml)
+
 A modular, reusable Java 17, Selenium WebDriver 4, and Cucumber 7 BDD UI automation framework designed for scalable, application-independent enterprise test automation.
 
 The framework cleanly separates **generic core infrastructure** (`com.automation.core.*`) from **application-specific modules** (`com.automation.apps.<app>.*`), using **OrangeHRM Demo** (`https://opensource-demo.orangehrmlive.com`) as its initial reference application.
@@ -236,6 +238,42 @@ All generated artifacts are written under `target/` (excluded from Git via `.git
 | ExtentReports Spark HTML | `target/extent-reports/ExtentSparkReport.html` |
 | Failure Screenshots (PNG) | `target/screenshots/` (also embedded in Cucumber & Extent reports) |
 | Execution Logs | `target/logs/automation.log` |
+
+---
+
+## GitHub Actions CI
+
+The [`UI Automation CI`](.github/workflows/ui-automation-ci.yml) workflow compiles the project, runs the unit tests and all Cucumber scenarios, and uploads the reports.
+
+**When it runs:** on pushes to `sanitized-main`, on pull requests targeting `sanitized-main`, and on demand. Runs queue one at a time because they share the public demo site.
+
+**Environment:** `ubuntu-latest` with JDK 17 (Temurin), the runner's Maven, and Google Chrome stable in headless mode. WebDriverManager resolves the matching ChromeDriver. The workflow runs:
+
+```bash
+mvn --batch-mode --no-transfer-progress clean verify -Denv=orangehrm-demo -Dbrowser=chrome -Dheadless=true
+```
+
+### One-Time Setup
+
+The OrangeHRM scenarios need the demo login, which is shown on the [demo login page](https://opensource-demo.orangehrmlive.com). In **Settings > Secrets and variables > Actions**, add:
+
+| Name | Type | Notes |
+| :--- | :--- | :--- |
+| `APP_USERNAME` | Repository **variable** | Repository variables are not automatically masked like secrets. Never print `APP_USERNAME` or `APP_PASSWORD` in workflow logs. |
+| `APP_PASSWORD` | Repository **secret** | Must remain in GitHub Secrets so GitHub masks its value and restricts access. |
+
+**Fork pull requests:** GitHub does not provide repository secrets to pull requests opened from forks. To avoid failing on missing secrets without exposing credentials, the `ui-tests` job is skipped automatically for fork-originated pull requests. Pushes to `sanitized-main`, same-repository pull requests, and manual `workflow_dispatch` runs execute normally.
+
+### Running It Manually
+
+Open the **Actions** tab, select **UI Automation CI**, choose **Run workflow**, and pick the branch. GitHub shows this button only when the workflow file is on the repository's default branch.
+
+### Finding Reports and Investigating Failures
+
+1. Open the run in the **Actions** tab and check which step failed.
+2. Download `ui-test-reports-run-<number>-attempt-<attempt>` from the **Artifacts** section (kept for 14 days).
+3. Open `cucumber-reports/masterthought/cucumber-html-reports/overview-features.html` for the failed scenario, its error, and its screenshot. Unit test results are in `surefire-reports/`.
+4. If the error is a timeout or unexpected data, check that the demo site is up, then use **Re-run jobs**. A failure that repeats is more likely to be a framework or application change.
 
 ---
 
