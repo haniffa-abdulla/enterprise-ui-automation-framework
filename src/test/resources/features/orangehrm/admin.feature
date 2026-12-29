@@ -1,16 +1,16 @@
 # Public OrangeHRM Demo credentials must be supplied externally via
 # -Dapp.username / -Dapp.password or APP_USERNAME / APP_PASSWORD.
 
-@orangehrm @admin
+@orangehrm @admin @Admin @Regression
 Feature: OrangeHRM Admin System User Management
 
-  @smoke @regression
+  @smoke @Smoke @regression
   Scenario: Navigate to Admin and verify User Management page
     Given the user is logged in to OrangeHRM
     When the user navigates to the OrangeHRM Admin module
     Then the OrangeHRM User Management page should be displayed
 
-  @smoke @regression
+  @smoke @Smoke @regression
   Scenario: Search system users by username, role, status, combined filters, and reset
     Given the user is logged in to OrangeHRM
     When the user navigates to the OrangeHRM Admin module
@@ -36,7 +36,7 @@ Feature: OrangeHRM Admin System User Management
     And the user searches system users with a non-existent unique username
     Then the Admin user table should display no records found
 
-  @smoke @regression
+  @smoke @Smoke @regression
   Scenario: Create a new system user, verify in user list, and clean up
     Given the user is logged in to OrangeHRM
     When the user navigates to the OrangeHRM Admin module

@@ -8,6 +8,12 @@ on:
     branches:
       - sanitized-main
   workflow_dispatch:
+    inputs:
+      cucumber_tags:
+        description: Cucumber tag expression to execute
+        required: false
+        default: '@Regression'
+        type: string
 
 permissions:
   contents: read
@@ -58,16 +64,25 @@ jobs:
           fi
 
       # Credentials go in as environment variables because -D values are written to the test report XML.
-      - name: Build and run all tests
+      # The tag expression is also passed through the environment so its text is never run as shell code.
+      - name: Build and run selected tests
         timeout-minutes: 35
         env:
           APP_USERNAME: ${{ vars.APP_USERNAME }}
           APP_PASSWORD: ${{ secrets.APP_PASSWORD }}
-        run: >-
-          mvn --batch-mode --no-transfer-progress clean verify
-          -Denv=orangehrm-demo
-          -Dbrowser=chrome
-          -Dheadless=true
+          CUCUMBER_TAGS: ${{ inputs.cucumber_tags }}
+        run: |
+          # Pushes, pull requests and blank input all use the default selection.
+          if [[ -z "${CUCUMBER_TAGS//[[:space:]]/}" ]]; then
+            CUCUMBER_TAGS='@Regression'
+          fi
+          # failIfNoTests stops a mistyped tag from passing with nothing run.
+          mvn --batch-mode --no-transfer-progress clean verify \
+            -Denv=orangehrm-demo \
+            -Dbrowser=chrome \
+            -Dheadless=true \
+            -DfailIfNoTests=true \
+            "-Dcucumber.filter.tags=$CUCUMBER_TAGS"
 
       - name: Upload test reports
         if: always()

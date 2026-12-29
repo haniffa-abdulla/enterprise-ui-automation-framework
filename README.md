@@ -185,11 +185,36 @@ Surefire (`mvn test`) runs fast unit tests (`**/*Test.java`), while Failsafe (`m
 | `mvn verify -Dcucumber.filter.tags="@leave"` | Run OrangeHRM Leave List & Details scenarios |
 | `mvn verify -Dcucumber.filter.tags="@recruitment"` | Run OrangeHRM Recruitment Candidate scenarios |
 | `mvn verify -Dcucumber.filter.tags="@orangehrm"` | Run all OrangeHRM application scenarios |
-| `mvn verify -Dcucumber.filter.tags="@framework or @orangehrm"` | Run complete end-to-end regression suite |
+| `mvn verify -Dcucumber.filter.tags="@Regression"` | Run the regression suite (all OrangeHRM modules) |
+| `mvn verify -Dcucumber.filter.tags="@framework or @orangehrm"` | Run every scenario: the regression suite plus the framework check |
 | `mvn verify -Dcucumber.filter.tags="@smoke"` | Recommended PR smoke check: validates key flows and excludes `@demo-data-dependent` scenarios, but still depends on the shared demo site |
 | `mvn verify -Dcucumber.filter.tags="@orangehrm and not @demo-data-dependent"` | OrangeHRM regression excluding Leave scenarios that need existing demo records |
 
 > **Shared demo environment:** OrangeHRM scenarios run against a public site. Results can be affected by site availability, response times, shared test data, and other users, so a failure does not always indicate a framework defect.
+
+### Regression Tag Strategy
+
+| Tag | Level | Meaning |
+| :--- | :--- | :--- |
+| `@Regression` | Feature | Every scenario in the OrangeHRM feature files |
+| `@Login`, `@Dashboard`, `@PIM`, `@Admin`, `@Leave`, `@Recruitment` | Feature | One module |
+| `@Smoke` | Scenario (Feature for the framework check) | Key flows |
+| `@Framework` | Feature | Browser lifecycle check with no application coverage, so it is not part of `@Regression` |
+| `@demo-data-dependent` | Scenario | Needs existing records on the demo site |
+
+- Scenarios inherit Feature tags, so do not repeat `@Regression` or a module tag on a scenario.
+- Put experimental or non-regression scenarios in a separate feature file without `@Regression`; an inherited tag cannot be removed from one scenario.
+- Tags are case-sensitive. The original lowercase tags (`@regression`, `@smoke`, `@login`, and so on) still work and select the same scenarios. When adding a scenario, include both `@smoke` and `@Smoke` if it is a smoke test, and `@regression` to match the existing ones.
+
+Combine tags with `and`, `or`, `not`, and parentheses:
+
+```bash
+mvn clean verify -Dheadless=true -Dcucumber.filter.tags="@Regression"
+mvn clean verify -Dheadless=true -Dcucumber.filter.tags="@Regression and @PIM"
+mvn clean verify -Dheadless=true -Dcucumber.filter.tags="@Regression and not @Smoke"
+```
+
+Locally, leaving out `cucumber.filter.tags` runs every scenario, including the framework check.
 
 ---
 
@@ -243,14 +268,14 @@ All generated artifacts are written under `target/` (excluded from Git via `.git
 
 ## GitHub Actions CI
 
-The [`UI Automation CI`](.github/workflows/ui-automation-ci.yml) workflow compiles the project, runs the unit tests and all Cucumber scenarios, and uploads the reports.
+The [`UI Automation CI`](.github/workflows/ui-automation-ci.yml) workflow compiles the project, runs the unit tests and the selected Cucumber scenarios (`@Regression` by default), and uploads the reports.
 
 **When it runs:** on pushes to `sanitized-main`, on pull requests targeting `sanitized-main`, and on demand. Runs queue one at a time because they share the public demo site.
 
 **Environment:** `ubuntu-latest` with JDK 17 (Temurin), the runner's Maven, and Google Chrome stable in headless mode. WebDriverManager resolves the matching ChromeDriver. The workflow runs:
 
 ```bash
-mvn --batch-mode --no-transfer-progress clean verify -Denv=orangehrm-demo -Dbrowser=chrome -Dheadless=true
+mvn --batch-mode --no-transfer-progress clean verify -Denv=orangehrm-demo -Dbrowser=chrome -Dheadless=true -DfailIfNoTests=true "-Dcucumber.filter.tags=<tag expression>"
 ```
 
 ### One-Time Setup
@@ -266,7 +291,25 @@ The OrangeHRM scenarios need the demo login, which is shown on the [demo login p
 
 ### Running It Manually
 
-Open the **Actions** tab, select **UI Automation CI**, choose **Run workflow**, and pick the branch. GitHub shows this button only when the workflow file is on the repository's default branch.
+1. Open the **Actions** tab, select **UI Automation CI**, choose **Run workflow**, and pick the branch. GitHub shows this button only when the workflow file is on the repository's default branch.
+2. In **Cucumber tag expression to execute**, enter an expression without surrounding quotes, or keep `@Regression`.
+3. Choose **Run workflow**.
+
+| Expression | Runs |
+| :--- | :--- |
+| `@Regression` | All OrangeHRM modules |
+| `@Smoke` | Key flows and the framework check |
+| `@Login` | Login scenarios |
+| `@Regression and @PIM` | PIM regression scenarios |
+| `@Regression and not @Smoke` | Regression scenarios that are not smoke tests |
+
+| How the run starts | Scenarios selected |
+| :--- | :--- |
+| Push or pull request | Always `@Regression` |
+| Manual, expression entered | The expression you entered |
+| Manual, field empty | `@Regression` |
+
+Unit tests run every time. If an expression matches no scenarios, for example because of a typo or the wrong letter case, the run fails instead of passing with nothing tested.
 
 ### Finding Reports and Investigating Failures
 
@@ -292,7 +335,7 @@ Follow these conventions to onboard a new application without modifying `com.aut
    - Inject `TestContext` via constructor (PicoContainer).
    - Keep all assertions in step definitions.
    - Retrieve the active browser via `DriverFactory.getDriver()` managed by `CoreHooks`.
-5. **Create Feature Files**: Place under `src/test/resources/features/<newapp>/` with clear tags (`@<newapp>`, `@<module>`, `@smoke`, `@regression`).
+5. **Create Feature Files**: Place under `src/test/resources/features/<newapp>/` with clear tags (`@<newapp>`, `@<module>`, `@Smoke`, `@Regression`).
 6. **Execute**: Run `mvn verify -Denv=<newapp>-qa -Dcucumber.filter.tags="@<newapp>"`.
 
 ---

@@ -1,4 +1,4 @@
-@orangehrm @leave
+@orangehrm @leave @Leave @Regression
 Feature: OrangeHRM Leave List Management
   As an authenticated OrangeHRM administrator
   I want to navigate to the Leave module, search and filter leave records, inspect leave details, and verify filter validation
@@ -7,7 +7,7 @@ Feature: OrangeHRM Leave List Management
   Background:
     Given the user is logged in to OrangeHRM
 
-  @smoke @regression
+  @smoke @Smoke @regression
   Scenario: Navigate to Leave module and verify Leave List page
     When the user navigates to the OrangeHRM Leave module
     Then the OrangeHRM Leave List page should be displayed

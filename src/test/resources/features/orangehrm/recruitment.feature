@@ -1,4 +1,4 @@
-@orangehrm @recruitment
+@orangehrm @recruitment @Recruitment @Regression
 Feature: OrangeHRM Recruitment Candidate Management
   As an authenticated OrangeHRM administrator
   I want to navigate to Recruitment, search and filter candidates, add and update test candidates, and verify mandatory-field validation
@@ -7,12 +7,12 @@ Feature: OrangeHRM Recruitment Candidate Management
   Background:
     Given the user is logged in to OrangeHRM
 
-  @smoke @regression
+  @smoke @Smoke @regression
   Scenario: Navigate to Recruitment and verify Candidates list page
     When the user navigates to the OrangeHRM Recruitment module
     Then the OrangeHRM Recruitment Candidates page should be displayed
 
-  @smoke @regression
+  @smoke @Smoke @regression
   Scenario: Add a new candidate with synthetic data, verify details, search by filters, reset, and clean up
     When the user navigates to the OrangeHRM Recruitment module
     And the user opens the Add Candidate page

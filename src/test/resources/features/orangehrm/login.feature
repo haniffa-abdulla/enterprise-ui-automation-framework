@@ -1,10 +1,10 @@
 # Public OrangeHRM Demo credentials are displayed on https://opensource-demo.orangehrmlive.com
 # and must be supplied externally via -Dapp.username / -Dapp.password or APP_USERNAME / APP_PASSWORD.
 
-@orangehrm @login
+@orangehrm @login @Login @Regression
 Feature: OrangeHRM Authentication
 
-  @smoke @regression
+  @smoke @Smoke @regression
   Scenario: Successful login with valid credentials
     Given the user is on the OrangeHRM login page
     When the user logs in with configured valid credentials
@@ -28,7 +28,7 @@ Feature: OrangeHRM Authentication
     When the user submits the login form with empty credentials
     Then the user should see 2 required field validation errors on the login page
 
-  @smoke @regression
+  @smoke @Smoke @regression
   Scenario: User logs out successfully after login
     Given the user is logged in to OrangeHRM
     When the user logs out from OrangeHRM

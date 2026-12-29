@@ -1,4 +1,4 @@
-@smoke @framework
+@smoke @Smoke @framework @Framework
 Feature: Generic Framework Lifecycle Smoke Verification
 
   Scenario: Verify browser lifecycle, navigation, context sharing, and screenshot capture

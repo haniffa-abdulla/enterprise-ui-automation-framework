@@ -1,10 +1,10 @@
 # Public OrangeHRM Demo credentials must be supplied externally via
 # -Dapp.username / -Dapp.password or APP_USERNAME / APP_PASSWORD.
 
-@orangehrm @dashboard
+@orangehrm @dashboard @Dashboard @Regression
 Feature: OrangeHRM Dashboard
 
-  @smoke @regression
+  @smoke @Smoke @regression
   Scenario: Dashboard loads with widgets after successful login
     Given the user is logged in to OrangeHRM
     Then the OrangeHRM dashboard should be displayed

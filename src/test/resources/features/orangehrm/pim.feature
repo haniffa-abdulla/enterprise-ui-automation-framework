@@ -1,10 +1,10 @@
 # Public OrangeHRM Demo credentials must be supplied externally via
 # -Dapp.username / -Dapp.password or APP_USERNAME / APP_PASSWORD.
 
-@orangehrm @pim
+@orangehrm @pim @PIM @Regression
 Feature: OrangeHRM PIM Employee Management
 
-  @smoke @regression
+  @smoke @Smoke @regression
   Scenario: Create a new employee with unique synthetic data
     Given the user is logged in to OrangeHRM
     When the user navigates to the OrangeHRM PIM module
@@ -20,7 +20,7 @@ Feature: OrangeHRM PIM Employee Management
     And the user submits the Add Employee form without entering required fields
     Then the Add Employee page should display 2 required field validation errors
 
-  @smoke @regression
+  @smoke @Smoke @regression
   Scenario: Search for a newly created employee and clear search filters
     Given the user is logged in to OrangeHRM
     When the user navigates to the OrangeHRM PIM module
