@@ -18,35 +18,27 @@
         <maven.compiler.target>17</maven.compiler.target>
 
         <!-- Core Framework Dependency Versions -->
-        <selenium.version>4.21.0</selenium.version>
-        <cucumber.version>7.15.0</cucumber.version>
+        <selenium.version>4.55.0</selenium.version>
+        <cucumber.version>7.34.9</cucumber.version>
         <junit.version>4.13.2</junit.version>
-        <webdrivermanager.version>5.8.0</webdrivermanager.version>
         <extent.cucumber.adapter.version>1.14.0</extent.cucumber.adapter.version>
-        <poi.version>5.2.3</poi.version>
-        <slf4j.version>2.0.12</slf4j.version>
-        <logback.version>1.5.6</logback.version>
+        <poi.version>5.5.1</poi.version>
+        <slf4j.version>2.0.20</slf4j.version>
+        <logback.version>1.5.38</logback.version>
 
         <!-- Maven Plugin Versions -->
-        <maven.compiler.plugin.version>3.11.0</maven.compiler.plugin.version>
-        <maven.surefire.plugin.version>3.2.5</maven.surefire.plugin.version>
-        <maven.failsafe.plugin.version>3.2.5</maven.failsafe.plugin.version>
+        <maven.compiler.plugin.version>3.16.0</maven.compiler.plugin.version>
+        <maven.surefire.plugin.version>3.7.0</maven.surefire.plugin.version>
+        <maven.failsafe.plugin.version>3.7.0</maven.failsafe.plugin.version>
         <cucumber.reporting.plugin.version>5.7.0</cucumber.reporting.plugin.version>
     </properties>
 
     <dependencies>
-        <!-- Selenium WebDriver -->
+        <!-- Selenium WebDriver (Selenium Manager resolves browser drivers) -->
         <dependency>
             <groupId>org.seleniumhq.selenium</groupId>
             <artifactId>selenium-java</artifactId>
             <version>${selenium.version}</version>
-        </dependency>
-
-        <!-- WebDriverManager -->
-        <dependency>
-            <groupId>io.github.bonigarcia</groupId>
-            <artifactId>webdrivermanager</artifactId>
-            <version>${webdrivermanager.version}</version>
         </dependency>
 
         <!-- Cucumber BDD (JUnit 4 + PicoContainer DI) -->

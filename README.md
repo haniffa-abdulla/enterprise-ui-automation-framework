@@ -6,6 +6,8 @@ A modular, reusable Java 17, Selenium WebDriver 4, and Cucumber 7 BDD UI automat
 
 The framework cleanly separates **generic core infrastructure** (`com.automation.core.*`) from **application-specific modules** (`com.automation.apps.<app>.*`), using **OrangeHRM Demo** (`https://opensource-demo.orangehrmlive.com`) as its initial reference application.
 
+For the full design, setup, and maintenance guide, see [FRAMEWORK_HANDOVER.md](FRAMEWORK_HANDOVER.md).
+
 ---
 
 ## Architecture & Directory Structure
@@ -13,6 +15,9 @@ The framework cleanly separates **generic core infrastructure** (`com.automation
 ```text
 .
 ├── pom.xml                                  # Maven build, Surefire (unit) & Failsafe (BDD) plugins
+├── mvnw, mvnw.cmd, .mvn/                    # Maven Wrapper (downloads Maven 3.9.16 on first use)
+├── FRAMEWORK_HANDOVER.md                   # Design, setup, and maintenance guide
+├── .github/                                # CI workflow and test summary script
 ├── docker-compose.yaml                      # Local Selenium Grid 4 Hub + Chrome/Edge nodes
 ├── .gitignore                               # Build, report, log, and local secret-override ignores
 └── src/
@@ -59,21 +64,37 @@ The framework cleanly separates **generic core infrastructure** (`com.automation
 | Component | Technology / Version |
 | :--- | :--- |
 | Language | Java 17 (`maven-compiler-plugin` `<release>17</release>`) |
-| Build Tool | Apache Maven 3.9+ |
-| UI Automation | Selenium WebDriver `4.21.0` + WebDriverManager `5.8.0` |
-| BDD & DI | Cucumber `7.15.0` (`cucumber-java`, `cucumber-junit`, `cucumber-picocontainer`) |
-| Test Execution | JUnit `4.13.2` + Maven Surefire `3.2.5` (unit) + Maven Failsafe `3.2.5` (BDD) |
-| Reporting | Cucumber HTML/JSON/JUnit XML + Masterthought `5.7.0` + ExtentReports Spark `1.14.0` |
-| Logging | SLF4J `2.0.12` + Logback `1.5.6` |
-| Test Data | `DataGeneratorUtils` + optional Apache POI `5.2.3` (`ExcelUtils`) |
+| Build Tool | Maven Wrapper `3.4.0` with Apache Maven `3.9.16` |
+| UI Automation | Selenium WebDriver `4.55.0`, with built-in Selenium Manager for browser drivers |
+| BDD & DI | Cucumber `7.34.9` (`cucumber-java`, `cucumber-junit`, `cucumber-picocontainer`) |
+| Test Execution | JUnit `4.13.2` + Maven Surefire `3.7.0` (unit) + Maven Failsafe `3.7.0` (BDD) |
+| Reporting | Cucumber HTML/JSON/JUnit XML + Masterthought `5.7.0` + ExtentReports Cucumber 7 adapter `1.14.0` |
+| Logging | SLF4J `2.0.20` + Logback `1.5.38` |
+| Test Data | `DataGeneratorUtils` + optional Apache POI `5.5.1` (`ExcelUtils`) |
 
 ---
 
 ## Prerequisites & Setup
 
-1. **Java 17** (JDK 17 LTS recommended; compiled with `<release>17</release>`, also compatible with JDK 21 LTS)
-2. **Apache Maven 3.8+** (`mvn -version`)
-3. **Browser**: Google Chrome, Microsoft Edge, or Mozilla Firefox (or Docker for Selenium Grid execution)
+1. **JDK 17**. This is the tested version; newer JDKs have not been tested.
+2. **Maven**: no installation needed. Use the included wrapper, `./mvnw` (Linux/macOS) or `.\mvnw.cmd` (Windows). An installed Maven 3.9+ also works.
+3. **Browser**: Google Chrome is the tested browser. Microsoft Edge, Mozilla Firefox, and Selenium Grid (Docker) are supported in code but were not tested with the current versions.
+4. **Internet access** on first run, to download Maven, dependencies, and, if needed, the browser driver.
+
+### Quick Start
+
+```bash
+git clone -b sanitized-main https://github.com/haniffa-abdulla/enterprise-ui-automation-framework.git
+cd enterprise-ui-automation-framework
+
+# Unit tests; no browser or login needed
+./mvnw clean test
+
+# One browser scenario; no login needed
+./mvnw clean verify -Dheadless=true -Dcucumber.filter.tags="@Framework"
+```
+
+On Windows PowerShell, use `.\mvnw.cmd` and quote dotted flags: `.\mvnw.cmd clean verify "-Dheadless=true" "-Dcucumber.filter.tags=@Framework"`. In every `mvn` command below, you can replace `mvn` with the wrapper.
 
 Configure `JAVA_HOME` to point to your JDK 17 installation and verify your toolchain:
 
@@ -87,7 +108,7 @@ $env:JAVA_HOME = "C:\Program Files\Java\jdk-17"
 $env:Path = "$env:JAVA_HOME\bin;$env:Path"
 
 java -version
-mvn -version
+./mvnw --version    # Windows: .\mvnw.cmd --version
 ```
 
 ---
@@ -272,7 +293,7 @@ The [`UI Automation CI`](.github/workflows/ui-automation-ci.yml) workflow compil
 
 **When it runs:** on pushes to `sanitized-main`, on pull requests targeting `sanitized-main`, and on demand. Runs queue one at a time because they share the public demo site.
 
-**Environment:** `ubuntu-latest` with JDK 17 (Temurin), the runner's Maven, and Google Chrome stable in headless mode. WebDriverManager resolves the matching ChromeDriver. The workflow runs:
+**Environment:** `ubuntu-latest` with JDK 17 (Temurin), the runner's Maven, and Google Chrome stable in headless mode. Selenium Manager resolves the matching ChromeDriver. The workflow runs:
 
 ```bash
 mvn --batch-mode --no-transfer-progress clean verify -Denv=orangehrm-demo -Dbrowser=chrome -Dheadless=true -DfailIfNoTests=true "-Dcucumber.filter.tags=<tag expression>"
@@ -368,4 +389,5 @@ Follow these conventions to onboard a new application without modifying `com.aut
 - **No Hardcoded Secrets**: Never store passwords, API keys, tokens, or connection strings in source code, feature files, or committed `.properties` files.
 - **No Password Logging**: Never log password fields or secret environment variables; keep `automation.log` free of sensitive values.
 - **Synthetic Test Identities**: Use RFC 2606 domains (`example.com`) and synthetic identifiers for test data.
+- **Known Advisories**: Four advisories remain in transitive reporting and Excel dependencies. See [section 24 of the handover guide](FRAMEWORK_HANDOVER.md#24-known-limitations-and-future-improvements).
 - **Local Overrides Ignored**: `.gitignore` excludes `.env`, `*.local.properties`, `target/`, `screenshots/`, and `*.log`.

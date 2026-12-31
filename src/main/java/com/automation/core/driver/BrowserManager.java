@@ -1,7 +1,6 @@
 package com.automation.core.driver;
 
 import com.automation.core.config.ConfigManager;
-import io.github.bonigarcia.wdm.WebDriverManager;
 import org.openqa.selenium.Capabilities;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.chrome.ChromeDriver;
@@ -21,7 +20,8 @@ import java.util.Objects;
 
 /**
  * Responsible for building browser-specific {@link Capabilities} and instantiating
- * local or Selenium Grid {@link WebDriver} sessions.
+ * local or Selenium Grid {@link WebDriver} sessions. Selenium Manager, which is built into Selenium,
+ * finds or downloads the matching driver for local sessions.
  */
 public class BrowserManager {
 
@@ -62,13 +62,10 @@ public class BrowserManager {
     private WebDriver createLocalDriver(String browser, boolean headless, int width, int height) {
         switch (browser) {
             case "chrome":
-                WebDriverManager.chromedriver().setup();
                 return new ChromeDriver(buildChromeOptions(headless, width, height));
             case "edge":
-                WebDriverManager.edgedriver().setup();
                 return new EdgeDriver(buildEdgeOptions(headless, width, height));
             case "firefox":
-                WebDriverManager.firefoxdriver().setup();
                 return new FirefoxDriver(buildFirefoxOptions(headless, width, height));
             default:
                 throw new IllegalArgumentException(

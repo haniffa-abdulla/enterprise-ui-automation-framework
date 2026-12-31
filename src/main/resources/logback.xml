@@ -33,7 +33,6 @@
 
     <!-- Reduce Noise from Third-Party Libraries -->
     <logger name="org.openqa.selenium" level="WARN"/>
-    <logger name="io.github.bonigarcia" level="INFO"/>
     <logger name="org.apache.hc" level="WARN"/>
     <logger name="io.netty" level="WARN"/>
 
