@@ -66,6 +66,7 @@ jobs:
       # Credentials go in as environment variables because -D values are written to the test report XML.
       # The tag expression is also passed through the environment so its text is never run as shell code.
       - name: Build and run selected tests
+        id: tests
         timeout-minutes: 35
         env:
           APP_USERNAME: ${{ vars.APP_USERNAME }}
@@ -95,3 +96,13 @@ jobs:
             target/cucumber-reports/
           if-no-files-found: warn
           retention-days: 14
+
+      # A failed test step still fails the job; continue-on-error covers only a problem in this step.
+      - name: Write test execution summary
+        if: always()
+        continue-on-error: true
+        timeout-minutes: 2
+        env:
+          TEST_OUTCOME: ${{ steps.tests.outcome }}
+          CUCUMBER_TAGS: ${{ inputs.cucumber_tags }}
+        run: python3 .github/scripts/test_summary.py

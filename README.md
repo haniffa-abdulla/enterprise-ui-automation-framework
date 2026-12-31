@@ -268,7 +268,7 @@ All generated artifacts are written under `target/` (excluded from Git via `.git
 
 ## GitHub Actions CI
 
-The [`UI Automation CI`](.github/workflows/ui-automation-ci.yml) workflow compiles the project, runs the unit tests and the selected Cucumber scenarios (`@Regression` by default), and uploads the reports.
+The [`UI Automation CI`](.github/workflows/ui-automation-ci.yml) workflow compiles the project, runs the unit tests and the selected Cucumber scenarios (`@Regression` by default), uploads the reports, and writes a test execution summary.
 
 **When it runs:** on pushes to `sanitized-main`, on pull requests targeting `sanitized-main`, and on demand. Runs queue one at a time because they share the public demo site.
 
@@ -311,9 +311,32 @@ The OrangeHRM scenarios need the demo login, which is shown on the [demo login p
 
 Unit tests run every time. If an expression matches no scenarios, for example because of a typo or the wrong letter case, the run fails instead of passing with nothing tested.
 
+### Test Execution Summary
+
+The job normally ends with a **Test Execution Summary**, even when tests fail. It may be missing if checkout fails or if GitHub cancels or stops the job before the summary step finishes. To see it, open the run in the **Actions** tab and scroll down its **Summary** page. It shows the branch, commit, tag expression, start time, Cucumber and unit test counts, duration, and overall status.
+
+[`test_summary.py`](.github/scripts/test_summary.py) reads the reports Maven already creates:
+
+| Result | Source |
+| :--- | :--- |
+| Scenario counts | `target/cucumber-reports/Cucumber.json` |
+| Cucumber duration, and a check on the scenario total | `target/failsafe-reports/TEST-*.xml` |
+| Unit test counts | `target/surefire-reports/TEST-*.xml` |
+| Check that every unit test class has a report | Surefire `<includes>` in `pom.xml`, matched against `src/test/java` |
+
+**How scenarios are counted:** each scenario counts once, using the most serious result among its hooks, background steps, and steps. A scenario with one failed step and several skipped steps counts as failed. Each example row of a Scenario Outline counts as one scenario.
+
+| Overall status | Meaning |
+| :--- | :--- |
+| `SUCCESS` | Maven succeeded, at least one scenario passed, and every expected report was read and agrees |
+| `FAILURE` | Maven failed, was cancelled, or did not run, or a report contains a failed, pending, or undefined test |
+| `UNDETERMINED` | Maven succeeded, but no scenario passed, or a report, start time, or duration is missing, unreadable, or inconsistent |
+
+Missing or unreadable reports normally show as **Not determined**. A report that can be read but is empty may show zero counts. In both cases the summary adds a warning, and the status is `UNDETERMINED` if Maven succeeded or `FAILURE` if it did not. The summary does not change the result of the job.
+
 ### Finding Reports and Investigating Failures
 
-1. Open the run in the **Actions** tab and check which step failed.
+1. Open the run in the **Actions** tab, read the summary, and check which step failed.
 2. Download `ui-test-reports-run-<number>-attempt-<attempt>` from the **Artifacts** section (kept for 14 days).
 3. Open `cucumber-reports/masterthought/cucumber-html-reports/overview-features.html` for the failed scenario, its error, and its screenshot. Unit test results are in `surefire-reports/`.
 4. If the error is a timeout or unexpected data, check that the demo site is up, then use **Re-run jobs**. A failure that repeats is more likely to be a framework or application change.
